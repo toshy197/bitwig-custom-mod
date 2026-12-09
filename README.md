@@ -22,6 +22,8 @@ Each mod builds into its own independent `.jar` under `mods/` and can be toggled
 | `quick-audio-event` | Fast access to Audio Event **Stretch Mode** (grouped into `GRANULAR` / `SPECTRAL` / `UNSTRETCHED` with descriptions; clicking a mode keeps the popup open) and Bitwig's native **Tempo** input box directly in the arranger clip right-click menu or as a compact popup via **Ctrl + Right-Click**. |
 | `group-track-color` | Newly created tracks inside a Group (`+` button, `Ctrl+T`, `Ctrl+Shift+T`, Create Group/Effect) automatically inherit the parent Group track's color. |
 | `dock-master-fx` | Pins the **Master** and **FX** tracks to the bottom of the Arranger (like Ableton Live) across all 3 synchronized columns (Track Headers, Clip Launcher, Timeline with horizontal scroll, playhead, and Cue Lines), with on/off toggles in the Master track header right-click menu. |
+| `fold-selected-group` | Registers a native shortcut (**Settings → Shortcuts → Project → Fold/Unfold Selected Group Track**) that folds/unfolds only the selected Group Track(s) — or folds the parent Group and selects it when triggered from a child track (Ableton Live `U`-key style). |
+| `save-new-version` | Adds an FL Studio-style **Save as New Version** item directly below `Save as...` in the **FILE** popup menu (with native icon, toolbar pin button, and optional shortcut in **Settings → Shortcuts → File**). Saves incremental numbered versions (`MySong_2.bwproject`, `MySong_3.bwproject`, ...) inside the same project folder without overwriting older versions. |
 
 ---
 
@@ -50,7 +52,7 @@ Each mod builds into its own independent `.jar` under `mods/` and can be toggled
 ├── mods-src/<mod-id>/           # Independent source folder for each mod
 ├── docs/
 │   ├── ARCHITECTURE.md          # Loader architecture & ASM/JVM notes
-│   ├── MODS-REFERENCE.md        # Bitwig 6.1.0 obfuscated class/method mappings for all 5 mods
+│   ├── MODS-REFERENCE.md        # Bitwig 6.1.0 obfuscated class/method mappings for all 7 mods
 │   └── UPDATING-FOR-NEW-BITWIG.md # How to remap for newer Bitwig versions & add new mods
 └── research/
     ├── cpscan.py                # Constant-pool string/reference scanner for bitwig.jar

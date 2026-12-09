@@ -21,6 +21,8 @@ python cpscan.py F:\DAW2\bin\bitwig.jar "^TenClass$" --refs
 | `quick-audio-event` | `arranger_clip_properties`, `float_core.warp_mode`, `reset_to_project_tempo` | Tìm lại `aay`, `H23`, `FWk`, `jGY`, `bPa`, `WHi`, `dMN`, `dzk`, `THC`, `VsV` (superclass của `kid`) |
 | `group-track-color` | `track_group.operations.insert_tracks`, `Create Audio Track` | Tìm lại `stI` (factory methods + `JOT()`), `TXP` (handler của `Create Audio Track`), và `Ca` (`hBa()`, `v33(Ieo)`) |
 | `dock-master-fx` | `arranger_overview_track_headers_section_widget`, `arranger_track_timelines_widget` | Từ `aFf` → superclass `aEY` (`jaQ`, `TUp`, `FHv`, `hBa`); từ `btY` → superclass `bAM` (`TUp`, `FHv`, `tGW`, `bTk`, `RJF`) |
+| `fold-selected-group` | `toggle_all_track_groups_expanded` | Tìm lại `aBI` (`TUp`, `H_()`, `QSj()`), `doS` (`TUp(dme)`), `dme`/`dmg` (`tGW()`), `ZDB`/`oyg` (`jaQ()`, `Vdp()`, `qKA(kkr)`), `stI` (`JOT()`, `MOG()`) |
+| `save-new-version` | `Save as`, `action/save_as.svg`, `cannot_save_in_auto_backups_folder` | Tìm lại `dtd` (`v33`, `qKA`), `doS` (`TUp(dme)`), `drp` (`TUp(String, drg, dme[])`), `aBI`/`aBQ` (`kD()`, `H_()`), `Wfd` (`v33(aBq, File, boolean, boolean, Tl3)`), `iOF` (`d3J()`, `TUp(aBq, boolean, boolean, duh, Tl3)`), `CRe` (`TUp(File)`) |
 
 ### Bước 2: Decompile đúng 1–3 class cần xem bằng `research\decomp.py`
 ```powershell

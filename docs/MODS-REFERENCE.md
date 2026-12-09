@@ -1,4 +1,4 @@
-# Tài liệu kỹ thuật 5 Mod (Bitwig Studio 6.1.0)
+# Tài liệu kỹ thuật 7 Mod (Bitwig Studio 6.1.0)
 
 Tài liệu này ghi lại chính xác các class, method, field obfuscated của **Bitwig Studio 6.1.0** (`bitwig.jar` SHA-256 `51516D54...`), điểm hook ASM và logic của từng mod để dễ bảo trì hoặc port sang phiên bản Bitwig mới.
 
@@ -106,3 +106,33 @@ Tài liệu này ghi lại chính xác các class, method, field obfuscated củ
      - Sau `INVOKEVIRTUAL dKd.w2l()V` → `appendTrackMenu(menu, headerWidget)` để thêm 2 nút toggle `Dock Master at Bottom` / `Dock FX Tracks at Bottom`.
 - **Ghi chú nhỏ đã biết:** Hiện 2 nút toggle chỉ hiện khi chuột phải vào header **Master** (do `RN.NYl()` trả về `XfD` thay vì `Collection`; nếu muốn hiện cả khi chuột phải vào header **FX**, đổi `rnGetEffects` sang `RN.UQt()`).
 - **File config:** `%LOCALAPPDATA%\BitwigMods\dock-master-fx.properties`.
+
+---
+
+## 6. `fold-selected-group` — Gập/mở riêng Group Track đang chọn (kiểu phím `U` Ableton)
+
+- **Mã nguồn:** `mods-src\fold-selected-group\src\foldgroup\FoldSelectedGroupTransformer.java`, `FoldSelectedGroup.java`
+- **Điểm hook ASM:**
+  1. `doS.TUp(Ldme;)V` (trước `RETURN`) → khi Bitwig đăng ký action `"toggle_all_track_groups_expanded"` (`aBI.oWc`) lúc khởi động, đăng ký thêm action native `dme("Fold/Unfold Selected Group Track", aBI.TUp, false)` vào `doS.mNs()` (hiện trong **Settings → Shortcuts → Project**).
+  2. `aBI.H_()V` (ngay sau `INVOKESPECIAL H_()V`) → bind action vào từng cửa sổ project qua `aBI.v33(dme, Runnable)`.
+- **Mapping Reflection:**
+  - `aBI.TUp` → category `dma("project")`; `aBI.QSj()` → `jTJ`; `jTJ.OOF()` → `ZDB`; `ZDB.zeN()` → `oyg` (`TXP`) selection model.
+  - `oyg.jaQ()` (list track đang chọn), `oyg.Vdp()` (primary track), `oyg.qKA(kkr)` (chọn track).
+  - `kkr.JOT()` → Group cha (`stI`, `null` nếu là root project); `stI.MOG()` → thuộc tính boolean mở/gập (`v33()` getter, `TUp(boolean)` setter).
+- **Hành vi:** Nếu chọn Group Track thì gập/mở các Group đó; nếu chọn track con bên trong Group thì gập Group cha và chọn luôn Group cha đó để bấm lại phím tắt sẽ mở ra ngay.
+
+---
+
+## 7. `save-new-version` — Lưu bản mới trong menu `FILE` (kiểu FL Studio)
+
+- **Mã nguồn:** `mods-src\save-new-version\src\savever\SaveNewVersionTransformer.java`, `SaveNewVersion.java`
+- **Điểm hook ASM:**
+  1. `doS.TUp(Ldme;)V` (trước `RETURN`) → khi Bitwig đăng ký `"Save as"` (`dtd.qKA`), đăng ký thêm `dme("Save as New Version", dtd.v33, "action/save_as.svg", false)` vào **Settings → Shortcuts → File**.
+  2. `drp.TUp(Ljava/lang/String;Ldrg;[Ldme;)Ldrm;` (tại `visitCode()`) → khi nhóm `"Project"` chứa `"Save as"` (`dtd.qKA`), tạo action ủy quyền `drg.TUp(dme)` nếu chưa có và chèn `Save as New Version` ngay sau `Save as...` trong mảng `dme[]` (có sẵn icon gốc và nút pin ra toolbar).
+  3. `aBI.H_()V` (ngay sau `INVOKESPECIAL H_()V`) → tạo `dlY.v33(dme, Runnable, doc.RpF().v33())` và đăng ký lên `aBI` qua `aBI.a_(dlY)`.
+- **Mapping Reflection:**
+  - `aBQ.kD()` → `aBq`; `aBq.FHv()` → `jTJ`; `jTJ.jDA()` (đường dẫn file `.bwproject` hiện tại), `jTJ.GaO()` (chưa từng lưu), `jTJ.RpF().v33()` (can-save observable `ab`).
+  - `CRe.TUp(File)` → kiểm tra file có nằm trong thư mục `auto-backups` không.
+  - `iOF.d3J()` → singleton app (runtime là `com.bitwig.flt.app.Wfd`):
+    - `iOF.TUp(aBq, boolean, boolean, duh, Tl3)` → mở hộp thoại **Save as...** (fallback khi project chưa lưu hoặc mở từ `auto-backups`).
+    - `Wfd.v33(aBq, File, boolean, boolean, Tl3)` → lưu trực tiếp qua `RQA` vào file mới trong **cùng thư mục project**, tự động cập nhật tên tab, đường dẫn active (`Ctrl+S` lưu vào bản mới) và Recent Projects.
