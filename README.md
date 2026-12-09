@@ -1,67 +1,69 @@
 # Bitwig Studio 6.1 Standalone Mods
 
-Bộ mod giao diện & workflow độc lập cho **Bitwig Studio 6.1.0** (Windows), chạy trực tiếp bằng custom `ClassLoader` + ASM bytecode patching — **không cần Patchbay** và **không sửa đổi file `bitwig.jar` trên ổ cứng**.
+A lightweight, standalone multi-mod loader and collection of UI/workflow mods for **Bitwig Studio 6.1.0** (Windows). Runs purely via a custom Java `ClassLoader` + ASM bytecode patching — **no Patchbay required** and **no on-disk modifications to `bitwig.jar`**.
 
-- **Phiên bản Bitwig mục tiêu:** `6.1.0.22652`
-- **SHA-256 `F:\DAW2\bin\bitwig.jar`:** `51516D5488942C8752BB1C4572EE8C7F86FD3238CCE183E8B30A1E31443FAC4C`
-- **JRE đi kèm Bitwig:** OpenJDK Zulu `25.0.3` (không có module `java.instrument`)
-- **JDK dùng để biên dịch:** JDK 17 (`--release 17`)
+- **Target Bitwig Version:** `6.1.0.22652`
+- **Target `bitwig.jar` SHA-256:** `51516D5488942C8752BB1C4572EE8C7F86FD3238CCE183E8B30A1E31443FAC4C`
+- **Bitwig Bundled JRE:** OpenJDK Zulu `25.0.3` (ships without `java.instrument`)
+- **Build Requirement:** JDK 17+ (`javac --release 17`) & ASM 9.8 (`tools/asm.jar`)
+
+> **Disclaimer:** Modifying Bitwig Studio at runtime is unofficial, unsupported by Bitwig GmbH, and violates Bitwig's standard EULA. Use at your own risk and always back up your projects. This repository contains only original mod/loader source code and no Bitwig binaries or decompiled code.
 
 ---
 
-## Cách sử dụng nhanh
+## Included Mods (`mods-src/`)
 
-1. **Build lại loader & toàn bộ mod** (sau khi sửa code):
+Each mod builds into its own independent `.jar` under `mods/` and can be toggled on/off individually in the launcher:
+
+| Mod ID | Description |
+|---|---|
+| `cue-lines` | Draws Ableton-style full-height vertical lines across the Arranger at every Cue Marker (tinted with each marker's color). |
+| `quick-sidechain` | Adds a **Recent** section (up to 6 recently used sources per project, separated by Audio/Note) right at the top of Bitwig's sidechain & routing source menu. |
+| `quick-audio-event` | Fast access to Audio Event **Stretch Mode** (grouped into `GRANULAR` / `SPECTRAL` / `UNSTRETCHED` with descriptions; clicking a mode keeps the popup open) and Bitwig's native **Tempo** input box directly in the arranger clip right-click menu or as a compact popup via **Ctrl + Right-Click**. |
+| `group-track-color` | Newly created tracks inside a Group (`+` button, `Ctrl+T`, `Ctrl+Shift+T`, Create Group/Effect) automatically inherit the parent Group track's color. |
+| `dock-master-fx` | Pins the **Master** and **FX** tracks to the bottom of the Arranger (like Ableton Live) across all 3 synchronized columns (Track Headers, Clip Launcher, Timeline with horizontal scroll, playhead, and Cue Lines), with on/off toggles in the Master track header right-click menu. |
+
+---
+
+## Quick Start
+
+1. **Download ASM 9.8** into `tools/asm.jar` (from Maven Central: `org.ow2.asm:asm:9.8`).
+2. **Build the loader and all mods:**
    ```powershell
    powershell -ExecutionPolicy Bypass -File build.ps1
    ```
-   Output: `build\modloader.jar` và các file mod độc lập trong `mods\*.jar`.
-
-2. **Chạy Bitwig với Launcher chọn mod:**
-   - Đóng Bitwig Studio nếu đang mở.
-   - Mở `launch-bitwig.cmd` → tick chọn các mod muốn bật → bấm **Launch Bitwig** (hoặc **Launch Vanilla** để mở bản gốc không mod).
-
----
-
-## Danh sách 5 mod hiện có (`mods\*.jar`)
-
-| Mod JAR | ID | Chức năng chính |
-|---|---|---|
-| `mods\cue-lines.jar` | `cue-lines` | Vẽ đường kẻ dọc Ableton-style xuyên qua toàn bộ Arranger tại mỗi Cue Marker (ăn theo màu Cue). |
-| `mods\quick-sidechain.jar` | `quick-sidechain` | Thêm mục **Recent** (tối đa 6 nguồn gần nhất theo project & loại Audio/Note) ngay đầu menu chọn Sidechain. |
-| `mods\quick-audio-event.jar` | `quick-audio-event` | Truy cập nhanh **Stretch Mode** (đủ 3 nhóm `GRANULAR` / `SPECTRAL` / `UNSTRETCHED` kèm mô tả, bấm giữ nguyên popup) và **ô nhập Tempo gốc** ngay trong menu Chuột phải hoặc popup gọn khi **Ctrl + Chuột phải** vào clip trên Arranger. |
-| `mods\group-track-color.jar` | `group-track-color` | Track mới tạo bên trong Group (nút `+`, `Ctrl+T`, `Ctrl+Shift+T`, Create Group/Effect) tự động lấy màu của Group cha. |
-| `mods\dock-master-fx.jar` | `dock-master-fx` | Ghim cố định kênh **Master** và **FX** ở đáy Arranger (giống Ableton) đồng bộ cả 3 cột (Header, Clip Launcher, Timeline cuộn ngang + Playhead + Cue Lines), có toggle bật/tắt khi chuột phải vào Master. |
+   This outputs `build/modloader.jar` and `mods/*.jar`.
+3. **Update paths if needed:**
+   - Edit `BITWIG_EXE` and `JAVA_EXE` in `launch-bitwig.cmd` to match your Bitwig installation folder.
+4. **Launch Bitwig:**
+   - Close Bitwig Studio if it is running.
+   - Run `launch-bitwig.cmd` to open the checkbox **Bitwig Mod Launcher**, toggle the mods you want, and click **Launch Bitwig** (or **Launch Vanilla** to start without mods).
 
 ---
 
-## Cấu trúc thư mục
+## Project Structure
 
 ```text
-f:\AI STUFF\Cue\
-├── build.ps1                    # Script biên dịch loader + tất cả mods-src/*
-├── launch-bitwig.cmd            # Mở giao diện checkbox ModLauncher
-├── README.md                    # File này
-├── docs\
-│   ├── ARCHITECTURE.md          # Kiến trúc ModClassLoader, ModLauncher, lưu ý ASM/JVM
-│   ├── MODS-REFERENCE.md        # Chi tiết kỹ thuật & bảng mapping 5 mod (Bitwig 6.1.0)
-│   └── UPDATING-FOR-NEW-BITWIG.md # Cách tìm lại class khi Bitwig update & cách viết mod mới
-├── loader\src\modloader\        # Mã nguồn multi-mod loader & checkbox launcher
-├── mods-src\<mod-id>\           # Mã nguồn độc lập cho từng mod
-├── mods\                        # File .jar đã build của từng mod
-├── build\                       # build\modloader.jar và class tạm
-├── tools\                       # asm.jar, asm-tree.jar, vineflower.jar
-└── research\                    # cpscan.py, decomp.py, file decompile tham khảo
+├── build.ps1                    # Compiles modloader.jar and every mod in mods-src/*
+├── launch-bitwig.cmd            # Opens the ModLauncher checkbox GUI
+├── loader/src/modloader/        # Standalone multi-mod ClassLoader, ModTransformer API, ModLauncher GUI
+├── mods-src/<mod-id>/           # Independent source folder for each mod
+├── docs/
+│   ├── ARCHITECTURE.md          # Loader architecture & ASM/JVM notes
+│   ├── MODS-REFERENCE.md        # Bitwig 6.1.0 obfuscated class/method mappings for all 5 mods
+│   └── UPDATING-FOR-NEW-BITWIG.md # How to remap for newer Bitwig versions & add new mods
+└── research/
+    ├── cpscan.py                # Constant-pool string/reference scanner for bitwig.jar
+    └── decomp.py                # On-demand Vineflower decompiler helper
 ```
 
 ---
 
-## Vị trí Log & Config khi chạy (Runtime)
+## Runtime Logs & Configuration
 
-Toàn bộ dữ liệu runtime nằm trong `%LOCALAPPDATA%\BitwigMods\`:
+All runtime state is stored in `%LOCALAPPDATA%\BitwigMods\`:
 
-- `modloader.log` — Log khởi tạo loader, danh sách class đã patch và mọi lỗi/exception của từng mod.
-- `mods.properties` — Trạng thái bật/tắt (`true`/`false`) của từng mod lưu bởi `ModLauncher`.
-- `dock-master-fx.properties` — Trạng thái `dockMaster` và `dockFx` của mod `dock-master-fx`.
-- `modloader.jar` & `mods\*.jar` — Bản copy dùng lúc khởi chạy Bitwig (tránh khóa file trong thư mục build).
-- Log chung của Bitwig: `%LOCALAPPDATA%\Bitwig Studio\BitwigStudio.log` (và `BitwigStudio-previous-run.log`).
+- `modloader.log` — Startup log, patched classes, and any runtime errors.
+- `mods.properties` — Saved enabled/disabled state for each mod.
+- `dock-master-fx.properties` — Saved `dockMaster` and `dockFx` toggle state.
+- Bitwig's own log: `%LOCALAPPDATA%\Bitwig Studio\BitwigStudio.log`.
