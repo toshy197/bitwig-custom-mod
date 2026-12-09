@@ -1,0 +1,23 @@
+# Build artifacts & compiled jars
+build/
+mods/
+*.jar
+*.class
+
+# Third-party tools (ASM, Vineflower)
+tools/
+
+# Decompiled / extracted Bitwig files (DO NOT COMMIT)
+research/src/
+research/decomp/
+research/cls/
+research/classes.txt
+research/decompile.log
+
+# Legacy folder
+mod/
+
+# OS / IDE files
+.DS_Store
+Thumbs.db
+*.log
