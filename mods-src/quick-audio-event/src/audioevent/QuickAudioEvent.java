@@ -3,6 +3,7 @@ package audioevent;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -74,16 +75,27 @@ public final class QuickAudioEvent {
     private static Method dzkSelectedProp;    // dzk.fvB() -> fwq
     private static Constructor<?> thcCtor;    // new THC(XoB, Object)
 
-    // Native Tempo box (dMN) + layout helpers
+    // Native Tempo box (dMN) + edit-transaction listeners + layout helpers
+    private static Class<?> umsClass;         // ums (functional listener interface)
     private static Method dmnCreate;          // dMN.yRw()
     private static Method dmnSetMin;          // dMN.dDz(double)
     private static Method dmnSetMax;          // dMN.ATl(double)
     private static Method dmnSetStyle;        // dMN.v33(efS)
     private static Method dmnValueProp;       // dMN.eel() -> CRe (fwq)
     private static Method dmnEnabledProp;     // dMN.lWr() -> Tl3 (fwq)
+    private static Method dmnOnBeginEdit;     // dNe.YXc(ums)
+    private static Method dmnOnEndEdit;       // dNe.qpF(ums)
+    private static Method dnjIsDrag;          // dNJ.YLV() -> boolean
+    private static Method dnhIsDrag;          // dNH.YLV() -> boolean
     private static Method duhBind;            // duh.TUp(fwq, XoB)
     private static Method bpaValue;           // bPa.EwU() -> CRe (XoB)
     private static Method bpaEnabled;         // bPa.XQF() -> XoB
+    private static Method bpaGetDouble;       // MCK.fg_() -> double
+    private static Method bpaRefresh;         // bPa.jaQ() -> void (re-reads LZu.XOR() into tGW)
+    private static Method bpaBeginEdit;       // BXC.TUp(boolean) -> opens Ramona transaction + sets YEn
+    private static Method bpaEndEdit;         // BXC.YLV(boolean) -> commits transaction + NC3().BBf()
+    private static Method dosGetApp;          // doS.RzK() -> doS
+    private static Method dosRunNextEvent;    // doS.runAsNextEvent(Runnable) -> void
     private static Method themeMzh;           // Qcn.MZH() -> efV
     private static Method efvFsq;             // efV.FSQ() -> efS
 
@@ -149,6 +161,10 @@ public final class QuickAudioEvent {
             Class<?> dzk = cl.loadClass("dzk");
             Class<?> thc = cl.loadClass("THC");
             Class<?> dmn = cl.loadClass("dMN");
+            Class<?> dos = cl.loadClass("doS");
+            umsClass = cl.loadClass("ums");
+            Class<?> dnj = cl.loadClass("dNJ");
+            Class<?> dnh = cl.loadClass("dNH");
             Class<?> fwq = cl.loadClass("com.bitwig.ramona.core.fwq");
             Class<?> xob = cl.loadClass("XoB");
             Class<?> qcn = cl.loadClass("com.bitwig.flt.widget.theme.Qcn");
@@ -191,9 +207,19 @@ public final class QuickAudioEvent {
             dmnSetStyle = findMethod(dmn, "v33", efs);
             dmnValueProp = findMethod(dmn, "eel");
             dmnEnabledProp = findMethod(dmn, "lWr");
+            dmnOnBeginEdit = findMethod(dmn, "YXc", umsClass);
+            dmnOnEndEdit = findMethod(dmn, "qpF", umsClass);
+            dnjIsDrag = findMethod(dnj, "YLV");
+            dnhIsDrag = findMethod(dnh, "YLV");
             duhBind = findMethod(dmn, "TUp", fwq, xob);
             bpaValue = findMethod(bpa, "EwU");
             bpaEnabled = findMethod(bpa, "XQF");
+            bpaGetDouble = findMethod(bpa, "fg_");
+            bpaRefresh = findMethod(bpa, "jaQ");
+            bpaBeginEdit = findMethod(bpa, "TUp", boolean.class);
+            bpaEndEdit = findMethod(bpa, "YLV", boolean.class);
+            dosGetApp = dos.getMethod("RzK");
+            dosRunNextEvent = dos.getMethod("runAsNextEvent", Runnable.class);
             themeMzh = findMethod(qcn, "MZH");
             efvFsq = findMethod(efv, "FSQ");
 
@@ -274,6 +300,7 @@ public final class QuickAudioEvent {
         }
 
         Object newestValidFwk = null;
+        Object firstMatchedFwk = null;
         for (Object aay : candidates) {
             if (isDisposed(aay)) continue;
             Object fwk = propsGetNoteProps.invoke(aay);
@@ -293,17 +320,56 @@ public final class QuickAudioEvent {
                     if (propClips instanceof Collection<?> pc && !pc.isEmpty()) {
                         for (Object sc : selectedClips) {
                             if (pc.contains(sc)) {
-                                return fwk; // Exact match for the currently selected clip(s)
+                                if (firstMatchedFwk == null) {
+                                    firstMatchedFwk = fwk;
+                                }
+                                if (hasPositiveTempo(fwk)) {
+                                    return fwk; // Exact match with already-synced tempo (e.g. Inspector's aay)
+                                }
+                                break;
                             }
                         }
                     }
                 } catch (Throwable ignored) {
                 }
             } else {
-                return fwk;
+                if (firstMatchedFwk == null) {
+                    firstMatchedFwk = fwk;
+                }
+                if (hasPositiveTempo(fwk)) {
+                    return fwk;
+                }
             }
         }
-        return newestValidFwk;
+        return firstMatchedFwk != null ? firstMatchedFwk : newestValidFwk;
+    }
+
+    private static boolean hasPositiveTempo(Object fwk) {
+        try {
+            Object tempo = fwkGetTempo.invoke(fwk);
+            if (tempo == null) return false;
+            Object val = bpaGetDouble.invoke(tempo);
+            return val instanceof Number n && n.doubleValue() > 0.0;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static void scheduleTempoRefresh(Object tempo) {
+        if (tempo == null || dosGetApp == null || dosRunNextEvent == null || bpaRefresh == null) return;
+        try {
+            Object app = dosGetApp.invoke(null);
+            if (app == null) return;
+            dosRunNextEvent.invoke(app, (Runnable) () -> {
+                try {
+                    if (!isDisposed(tempo)) {
+                        bpaRefresh.invoke(tempo);
+                    }
+                } catch (Throwable ignored) {
+                }
+            });
+        } catch (Throwable ignored) {
+        }
     }
 
     public static boolean handleCtrlRightClick(Object widget, Object menu, double x, double y, Object modifiers) {
@@ -395,10 +461,17 @@ public final class QuickAudioEvent {
             menuAddWidget.invoke(menu, padded);
         }
 
-        // --- Native Bitwig Tempo Input Box (click to type BPM + Enter, or drag up/down) ---
+        // --- Native Bitwig Tempo Input Box (double-click to type BPM + Enter, or drag up/down) ---
         if (tempo != null) {
             menuAddSep.invoke(menu);
             try {
+                // If cached bPa.tGW is stale 0.0 (e.g. before deferred VV.XOR() synced this aay), refresh once.
+                Object curVal = bpaGetDouble.invoke(tempo);
+                if (!(curVal instanceof Number n) || n.doubleValue() <= 0.0) {
+                    bpaRefresh.invoke(tempo);
+                }
+
+                ClassLoader cl = ownerWidget.getClass().getClassLoader();
                 Object tempoBox = dmnCreate.invoke(null);
                 dmnSetMin.invoke(tempoBox, 20.0);
                 dmnSetMax.invoke(tempoBox, 9999.0);
@@ -416,26 +489,77 @@ public final class QuickAudioEvent {
 
                 duhBind.invoke(tempoBox, dmnValueProp.invoke(tempoBox), bpaValue.invoke(tempo));
                 duhBind.invoke(tempoBox, dmnEnabledProp.invoke(tempoBox), bpaEnabled.invoke(tempo));
+
+                // Mirror aKU.bRk(): connect begin-edit (YXc) and end-edit (qpF) so Ramona opens
+                // and commits the document undo transaction & syncs the audio engine (NC3().BBf()).
+                // After end-edit, schedule a single next-event bPa.jaQ() refresh so the BPM updates
+                // once VV.XOR() finishes computing the new beat markers' tempo (avoids transient 0.00).
+                Object beginListener = makeUmsListener(cl, evt -> {
+                    boolean isDrag = Boolean.TRUE.equals(dnjIsDrag.invoke(evt));
+                    bpaBeginEdit.invoke(tempo, isDrag);
+                });
+                Object endListener = makeUmsListener(cl, evt -> {
+                    boolean isDrag = Boolean.TRUE.equals(dnhIsDrag.invoke(evt));
+                    bpaEndEdit.invoke(tempo, isDrag);
+                    scheduleTempoRefresh(tempo);
+                });
+                dmnOnBeginEdit.invoke(tempoBox, beginListener);
+                dmnOnEndEdit.invoke(tempoBox, endListener);
+
                 duhSetWidth.invoke(tempoBox, cvpCtor.newInstance(104L));
+
+                // Use a native dzk button instead of a dqQ menu item for "Match Project Tempo"
+                // so dqP's popup key filter never hijacks Enter to reset the BPM when typing.
+                Object matchBtn = dzkCreateText.invoke(null, "Match Project Tempo");
+                dzkOnClick.invoke(matchBtn, (Runnable) () -> {
+                    try {
+                        fwkResetTempo.invoke(fwk);
+                        scheduleTempoRefresh(tempo);
+                    } catch (Throwable t) {
+                        Log.error("[quick-audio-event] Failed resetting tempo", t);
+                    }
+                });
 
                 Object row = dvdHBox.invoke(null, 8);
                 Object lbl = ebpLabel.invoke(null, "Tempo");
                 dvdAdd.invoke(row, lbl);
                 dvdAdd.invoke(row, tempoBox);
+                dvdAdd.invoke(row, matchBtn);
 
-                Object padded = dmmPad.invoke(null, row, 10, 10, 4, 4);
+                Object padded = dmmPad.invoke(null, row, 10, 10, 4, 6);
                 menuAddWidget.invoke(menu, padded);
             } catch (Throwable t) {
                 Log.error("[quick-audio-event] Failed building native Tempo box", t);
             }
-
-            menuAddAction.invoke(menu, "Match Project Tempo", (Runnable) () -> {
-                try {
-                    fwkResetTempo.invoke(fwk);
-                } catch (Throwable t) {
-                    Log.error("[quick-audio-event] Failed resetting tempo", t);
-                }
-            });
         }
+    }
+
+    @FunctionalInterface
+    private interface ThrowingConsumer {
+        void accept(Object arg) throws Throwable;
+    }
+
+    private static Object makeUmsListener(ClassLoader cl, ThrowingConsumer onEvent) {
+        return Proxy.newProxyInstance(
+            cl,
+            new Class<?>[] { umsClass },
+            (proxy, method, args) -> {
+                String name = method.getName();
+                if ("eventOccurred".equals(name)) {
+                    if (args != null && args.length == 1 && args[0] != null) {
+                        try {
+                            onEvent.accept(args[0]);
+                        } catch (Throwable t) {
+                            Log.error("[quick-audio-event] Tempo edit callback failed", t);
+                        }
+                    }
+                    return null;
+                }
+                if ("hashCode".equals(name)) return System.identityHashCode(proxy);
+                if ("equals".equals(name)) return proxy == (args != null && args.length == 1 ? args[0] : null);
+                if ("toString".equals(name)) return "QuickAudioEvent$UmsListener";
+                return null;
+            }
+        );
     }
 }

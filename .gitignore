@@ -14,8 +14,9 @@ research/cls/
 research/classes.txt
 research/decompile.log
 
-# Legacy folder
+# Legacy & local backup folders
 mod/
+backups/
 
 # OS / IDE files
 .DS_Store

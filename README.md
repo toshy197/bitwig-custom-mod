@@ -24,6 +24,11 @@ Each mod builds into its own independent `.jar` under `mods/` and can be toggled
 | `dock-master-fx` | Pins the **Master** and **FX** tracks to the bottom of the Arranger (like Ableton Live) across all 3 synchronized columns (Track Headers, Clip Launcher, Timeline with horizontal scroll, playhead, and Cue Lines), with on/off toggles in the Master track header right-click menu. |
 | `fold-selected-group` | Registers a native shortcut (**Settings → Shortcuts → Project → Fold/Unfold Selected Group Track**) that folds/unfolds only the selected Group Track(s) — or folds the parent Group and selects it when triggered from a child track (Ableton Live `U`-key style). |
 | `save-new-version` | Adds an FL Studio-style **Save as New Version** item directly below `Save as...` in the **FILE** popup menu (with native icon, toolbar pin button, and optional shortcut in **Settings → Shortcuts → File**). Saves incremental numbered versions (`MySong_2.bwproject`, `MySong_3.bwproject`, ...) inside the same project folder without overwriting older versions. |
+| `close-plugin-windows` | Registers a native shortcut (**Settings → Shortcuts → Window Management → Close / Reopen All Plug-in Windows**) that closes all open plug-in and Bitwig device windows of the active project, and reopens the exact same windows on the next press. |
+| `browser-instant-sample-preview` | Removes the browser sample audition lag via three lightweight bytecode tweaks: `300ms → 0ms` browser selection throttle, `100ms → 20ms` preview follow-up wait, and skips the sync-to-project double-load delay. |
+| `commit-typed-values` | Clicking away from a number or text field while typing commits the typed value (just like pressing `Enter`) instead of discarding it. `Escape` still cancels. |
+| `loop-to-time-selection` | Adds **Convert Loop to Time Selection** to the Arranger loop region right-click menu and **Settings → Shortcuts → Arranger**, turning the loop range into a time selection (reverse of `Loop Time Selection`). |
+| `consolidate-notes` | Adds **Consolidate** to the right-click menu of selected notes in the Detail Editor's Tracks view (and **Settings → Shortcuts → Detail Editor → Consolidate Selected Notes**), consolidating from the first selected note's start to the last one's end into one clip per track in a single Undo step. |
 
 ---
 
@@ -52,7 +57,7 @@ Each mod builds into its own independent `.jar` under `mods/` and can be toggled
 ├── mods-src/<mod-id>/           # Independent source folder for each mod
 ├── docs/
 │   ├── ARCHITECTURE.md          # Loader architecture & ASM/JVM notes
-│   ├── MODS-REFERENCE.md        # Bitwig 6.1.0 obfuscated class/method mappings for all 7 mods
+│   ├── MODS-REFERENCE.md        # Bitwig 6.1.0 obfuscated class/method mappings for all 12 mods
 │   └── UPDATING-FOR-NEW-BITWIG.md # How to remap for newer Bitwig versions & add new mods
 └── research/
     ├── cpscan.py                # Constant-pool string/reference scanner for bitwig.jar

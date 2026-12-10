@@ -1,4 +1,4 @@
-# Tài liệu kỹ thuật 7 Mod (Bitwig Studio 6.1.0)
+# Tài liệu kỹ thuật 12 Mod (Bitwig Studio 6.1.0)
 
 Tài liệu này ghi lại chính xác các class, method, field obfuscated của **Bitwig Studio 6.1.0** (`bitwig.jar` SHA-256 `51516D54...`), điểm hook ASM và logic của từng mod để dễ bảo trì hoặc port sang phiên bản Bitwig mới.
 
@@ -65,7 +65,7 @@ Tài liệu này ghi lại chính xác các class, method, field obfuscated củ
     - Nút toggle gốc: `dzk.NKN(String)` + `dzk.YLV(Runnable)` + bind `dzk.fvB()` với `new THC(warpObs, modeObj)` qua `duh.TUp(fwq, XoB)` → bấm đổi mode vẫn giữ popup mở!
   - Tempo (`bPa` / `dMN`):
     - `FWk.HON()` → `bPa`; `FWk.AFm()` → `Match Project Tempo`
-    - Ô nhập số màu cam gốc: `dMN.yRw()`, `dDz(20.0)`, `ATl(9999.0)`, style `Qcn.MZH().FSQ()`, bind `dMN.eel()` ↔ `bPa.EwU()` và `dMN.lWr()` ↔ `bPa.XQF()`.
+    - Ô nhập số màu cam gốc: `dMN.yRw()`, `dDz(20.0)`, `ATl(9999.0)`, style `Qcn.MZH().FSQ()`, bind `dMN.eel()` ↔ `bPa.EwU()` và `dMN.lWr()` ↔ `bPa.XQF()`, kèm 2 listener `dNe.YXc(ums)` → `BXC.TUp(dNJ.YLV())` (mở transaction Ramona) và `dNe.qpF(ums)` → `BXC.YLV(dNH.YLV())` (commit transaction + `NC3().BBf()`), y hệt `aKU.bRk()`. Nút `Match Project Tempo` dùng `dzk` thay vì `dJi` để `dqP` không chặn phím `Enter` khi gõ số BPM. Để tránh lỗi hiển thị `0.00` thoáng qua khi `VV.XOR()` chưa kịp tính lại beat-marker tempo, `findActiveFwk` ưu tiên `aay` có `bPa.fg_() > 0`, tự gọi `bPa.jaQ()` khi mở popup nếu giá trị `<= 0`, và đặt 1-shot `doS.RzK().runAsNextEvent(() -> bPa.jaQ())` sau khi chỉnh Tempo / bấm `Match Project Tempo`.
   - Layout & menu: `dKd.jaQ(duh)`, `dKd.TUp(String)` (header cam), `dKd.v33(String, Runnable)`, `dKd.v33(String, dKd)`, `dKd.FHv(duh)` (nhúng widget), `dKd.w2l()` (separator), `dVD.EwU(int)` (HBox), `dVD.qKA(int)` (VBox), `dmM.v33(duh, l, r, t, b)`, `duh.a_(new CVP(long))` (tham số `tsb`).
 
 ---
@@ -136,3 +136,64 @@ Tài liệu này ghi lại chính xác các class, method, field obfuscated củ
   - `iOF.d3J()` → singleton app (runtime là `com.bitwig.flt.app.Wfd`):
     - `iOF.TUp(aBq, boolean, boolean, duh, Tl3)` → mở hộp thoại **Save as...** (fallback khi project chưa lưu hoặc mở từ `auto-backups`).
     - `Wfd.v33(aBq, File, boolean, boolean, Tl3)` → lưu trực tiếp qua `RQA` vào file mới trong **cùng thư mục project**, tự động cập nhật tên tab, đường dẫn active (`Ctrl+S` lưu vào bản mới) và Recent Projects.
+
+---
+
+## 8. `close-plugin-windows` — Đóng / Mở lại toàn bộ cửa sổ Plug-in & Device
+
+- **Mã nguồn:** `mods-src\close-plugin-windows\src\closeplugins\ClosePluginWindowsTransformer.java`, `ClosePluginWindows.java`
+- **Điểm hook ASM:**
+  1. `doS.TUp(Ldme;)V` (trước `RETURN`) → khi Bitwig đăng ký `"Full screen"` (`dtj.EwU`), đăng ký thêm `dme("Close / Reopen All Plug-in Windows", dtj.v33, false)` trong **Settings → Shortcuts → Window Management**.
+  2. `aCe.H_()V` (ngay sau `INVOKESPECIAL H_()V`) → bind action lên cửa sổ chính qua `aCe.v33(dme, Runnable)` (hoạt động từ cả cửa sổ chính lẫn cửa sổ device nổi như Grid/EQ+, chỉ tác động lên project đang active).
+- **Mapping Reflection:**
+  - `dtj.v33` → category `dma("window")`; `aCe.QS()` → `aBq`; `aBq.FHv()` → `DXq`; `DXq.jZK()` → `com.bitwig.flt.document.core.master.device.Zq`.
+  - `Zq.YLV` (`List<ysX>` đang mở) & `Zq.jaQ` (`List<ysX>` đang chờ mở).
+  - `ysX.jqF()` (isOpen), `ysX.cBX()` (close), `ysX.NRV(true)` (open); lọc device còn sống bằng `oJn.L_()` và `j1x.XQF(DXq)`.
+  - Lưu danh sách cửa sổ đã đóng theo từng project bằng `WeakHashMap<DXq, List<WeakReference<ysX>>>`.
+
+---
+
+## 9. `browser-instant-sample-preview` — Nghe thử sample tức thì trong Browser
+
+- **Mã nguồn:** `mods-src\browser-instant-sample-preview\src\instantpreview\InstantPreviewTransformer.java` (thuần ASM, không cần class runtime/reflection)
+- **Điểm hook ASM (3 điểm):**
+  1. `In.TUp(LBW;)V` (chọn mục trong Browser) → ngay trước `INVOKESTATIC Es.v33:(I)LrZG;` (truyền `300`), thay bằng `POP; ICONST_0;` (`0ms` — class throttle `rZG.v33(Dw)` có sẵn fast-path thực thi ngay khi `TUp == 0L`).
+  2. `com.bitwig.flt.document.core.master.file_preview.bgM.TUp(Ljava/lang/String;Z)V` → ngay trước `INVOKEVIRTUAL com/bitwig/ramona/core/Msg.v33:(J)LrZG;` (truyền `100L`), thay bằng `POP2; LDC 20L;` (`20ms`).
+  3. `com.bitwig.flt.document.core.master.file_preview.bgM.v33(Ljava/lang/String;ZLIxq;Z)V` → thay `INVOKEVIRTUAL bgM.YeF:()Z` (kiểm tra reload lần 2 khi bật Sync to project) bằng `POP; ICONST_0;` (`false`).
+
+---
+
+## 10. `commit-typed-values` — Click ra ngoài vẫn giữ giá trị vừa gõ
+
+- **Mã nguồn:** `mods-src\commit-typed-values\src\committyped\CommitTypedValuesTransformer.java` (thuần ASM, không cần class runtime/reflection)
+- **Điểm hook ASM (2 điểm):**
+  1. `dKK.Bip()V` (lambda đóng popup nhập số/ô tiêu chuẩn) → thay `INVOKEVIRTUAL dmm.cSc:()LdqX;` bằng `POP; ACONST_NULL;`.
+  2. `dKj.w2l()V` (lambda đóng popup nhập chữ phụ) → thay `INVOKEVIRTUAL dmm.cSc:()LdqX;` bằng `POP; ACONST_NULL;`.
+- **Hành vi:** Khi popup đóng do click chuột ra ngoài, Bitwig không set cờ hủy `EwU = true` nên tự commit giá trị vừa gõ (như `Enter`); bấm `Esc` đi đường `tQg()` trực tiếp nên vẫn hủy bình thường.
+
+---
+
+## 11. `loop-to-time-selection` — Đổi vùng Loop thành Time Selection
+
+- **Mã nguồn:** `mods-src\loop-to-time-selection\src\looptotime\LoopToTimeSelectionTransformer.java`, `LoopToTimeSelection.java`
+- **Điểm hook ASM:**
+  1. `doS.TUp(Ldme;)V` (trước `RETURN`, trigger `"Full screen"`) → đăng ký `dme("Convert Loop to Time Selection", aBI.jaQ, "action/convert_to_time_selection.svg", false)` vào **Settings → Shortcuts → Arranger**.
+  2. `com.bitwig.flt.widget.core.timeline.VsV.v33(LBOt;LbiV;Lmfy;Lfa;ZZ)V` (trước `RETURN`) → bind phím tắt lên mọi widget timeline `VsV`.
+  3. `bhU.v33(LdKd;Lduh;)V` (ngay **sau** `INVOKEVIRTUAL blP.v33:(LdKd;Lduh;LbhU;LcUf;)V` — tránh `full_frame` rỗng ở cuối `blP.v33`) → khi `blP` là `bjP` hoặc `Iz2()` là `"loop_region"`, thêm `dlY` vào `dKd` menu.
+- **Mapping Reflection:**
+  - `bhU.lU_()` / `VsV.my_()` → `bhW`; `bhW.mN_()` → `exV` (Arranger là `eW1`).
+  - `exV.fP_()` → `UpC` (`T1L()` start, `IVb()` end); `exV.dDz()` → `pxE` (`jaQ()` lanes hiện tại, `v33(Collection)` set lanes, `v33(double, double)` set range); `exV.Iz2(true)` chuyển sang time selection.
+  - Khi chưa có lane nào trong Arranger: duyệt `((jTJ) exV.fW1()).hBa()` (`RN.jDA()`) lấy `kkr.bU_()` (`GSp`).
+
+---
+
+## 12. `consolidate-notes` — Consolidate trực tiếp các nốt MIDI đang chọn
+
+- **Mã nguồn:** `mods-src\consolidate-notes\src\consolidatenotes\ConsolidateNotesTransformer.java`, `ConsolidateNotes.java`
+- **Điểm hook ASM:**
+  1. `doS.TUp(Ldme;)V` (trước `RETURN`, trigger `"Full screen"`) → đăng ký `dme("Consolidate Selected Notes", aBI.qKA, "join.svg", false)` vào **Settings → Shortcuts → Detail Editor**.
+  2. `com.bitwig.flt.widget.core.timeline.VsV.v33(LBOt;LbiV;Lmfy;Lfa;ZZ)V` (trước `RETURN`) → chỉ bind phím tắt trên 4 Note Editor widget (`com.bitwig.flt.widget.core.timeline.jTJ`, `com.bitwig.flt.widget.core.timeline.tZ`, `aMH`, `aMX`).
+  3. `bhU.v33(LdKd;Lduh;)V` (ngay **sau** `INVOKEVIRTUAL blP.v33:(LdKd;Lduh;LbhU;LcUf;)V`) → khi `blP.Iz2()` là `"arranger_instrument_note"` hoặc `"arranger_instrument_and_audio_note"` và có nốt đang chọn, thêm mục `"Consolidate"` (`dlY.v33(dme, "Consolidate")`) vào menu chuột phải.
+- **Mapping Reflection:**
+  - `bhU.XpF().getValue()` → `List` các `fOD`; `fOD.YXc()` → `bT`/`gnS` (`dy_()` kiểm tra launcher clip để bỏ qua, `XyG()` → `kkr`, `kkr.bU_()` → `GSp`); `fOD.QmM()` (start), `fOD.NRV()` (end), `fOD.uYK()` (`exV`).
+  - `fen.cfn()` → singleton Consolidate ops: `fen.YLV(List, start, end)` (`canConsolidate`) và `fen.v33(List, start, end, editor)` (Consolidate trong 1 bước Undo).
