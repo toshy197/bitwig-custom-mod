@@ -29,6 +29,10 @@ Each mod builds into its own independent `.jar` under `mods/` and can be toggled
 | `commit-typed-values` | Clicking away from a number or text field while typing commits the typed value (just like pressing `Enter`) instead of discarding it. `Escape` still cancels. |
 | `loop-to-time-selection` | Adds **Convert Loop to Time Selection** to the Arranger loop region right-click menu and **Settings → Shortcuts → Arranger**, turning the loop range into a time selection (reverse of `Loop Time Selection`). |
 | `consolidate-notes` | Adds **Consolidate** to the right-click menu of selected notes in the Detail Editor's Tracks view (and **Settings → Shortcuts → Detail Editor → Consolidate Selected Notes**), consolidating from the first selected note's start to the last one's end into one clip per track in a single Undo step. |
+| `snap-grid-controls` | Restores Bitwig 5-style Snap Grid buttons (`1/1`–`1/32` with horizontal drag to change grid density, plus triplet/dotted/adaptive toggles) right in the bottom-right Arranger toolbar. |
+| `export-filename-patterns` | Adds a **Filename...** pattern editor (`[Project Name]`, `[BPM]`, `[Key]`, `[Camelot]`, `[Track Name]`, date/time tags, and modifiers) to Bitwig's Export Audio dialog for both Master and Track exports. |
+| `export-snapshots` | Adds a **Snapshots...** menu to Export Audio so you can save and recall per-project export presets (selected tracks, formats, sample rate, range, options) as JSON files inside the project folder. |
+| [`project-session-timer`](mods-src/project-session-timer/README.md) | Ableton M4L-inspired **Total Pj Time** & **Session Time** counter (`HH:MM:SS`) with both a collapsible Master Device Panel card and a collapsible Bottom Status Bar pill, AFK auto-pause, and UUID-based cumulative tracking across project versions. → **[See README & screenshots](mods-src/project-session-timer/README.md)** |
 
 ---
 
@@ -73,4 +77,6 @@ All runtime state is stored in `%LOCALAPPDATA%\BitwigMods\`:
 - `modloader.log` — Startup log, patched classes, and any runtime errors.
 - `mods.properties` — Saved enabled/disabled state for each mod.
 - `dock-master-fx.properties` — Saved `dockMaster` and `dockFx` toggle state.
+- `export-filename-patterns.properties` — Saved Master/Tracks filename templates.
+- `project-session-timer.properties` & `project-session-times.properties` — Saved timer settings and cumulative project time totals.
 - Bitwig's own log: `%LOCALAPPDATA%\Bitwig Studio\BitwigStudio.log`.
